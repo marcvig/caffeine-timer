@@ -57,6 +57,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     override init() {
         super.init()
         SettingsWindowController.shared.onDisplaySleepChanged = { [weak self] in self?.reacquireIfActive() }
+        SettingsWindowController.shared.onCelebrationPreview = { [weak self] in self?.playCelebration() }
         NotificationCenter.default.addObserver(self, selector: #selector(powerStateChanged),
                                                name: NSNotification.Name.NSProcessInfoPowerStateDidChange, object: nil)
         buildMenu()
@@ -263,6 +264,13 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         }
     }
 
+    /// Play the configured timer-end animation (Settings ▸ "When a timer ends"; also the
+    /// Preview button). CelebrationOverlay itself skips locked screens and asleep displays.
+    private func playCelebration() {
+        CelebrationOverlay.play(style: Settings.celebrationStyle,
+                                anchor: statusItemAnchorScreenPoint())
+    }
+
     private func reportFailure() {
         NotificationManager.shared.notify(
             title: "Couldn’t stay awake",
@@ -290,7 +298,8 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     private func tick() {
         guard case let .timed(end, _) = session else { return }
         if Date() >= end {
-            stop(notification: (title: "Caffeine ended", // natural expiry
+            playCelebration() // natural expiry only — manual Stop stays quiet
+            stop(notification: (title: "Caffeine ended",
                                 body: "Your Mac can sleep normally again."))
         } else {
             updateButton()      // re-tint icon + countdown to the current green→red ramp color

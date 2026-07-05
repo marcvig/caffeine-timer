@@ -30,4 +30,10 @@ enum Settings {
         get { d.bool(forKey: "LowPowerModeGuardEnabled") }
         set { d.set(newValue, forKey: "LowPowerModeGuardEnabled") }
     }
+
+    /// Animation played when a timed session ends naturally. Default: none.
+    static var celebrationStyle: CelebrationStyle {
+        get { CelebrationStyle(rawValue: d.string(forKey: "CelebrationStyle") ?? "") ?? .none }
+        set { d.set(newValue.rawValue, forKey: "CelebrationStyle") }
+    }
 }

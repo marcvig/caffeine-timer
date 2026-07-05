@@ -12,12 +12,18 @@ final class SettingsWindowController {
     /// assertion under the new preference immediately.
     var onDisplaySleepChanged: (() -> Void)?
 
+    /// Invoked by the Preview button; MenuBarController plays the current style anchored
+    /// at the cup (the anchor point lives there, not here).
+    var onCelebrationPreview: (() -> Void)?
+
     private var launchToggle: NSButton?
     private var displaySleepToggle: NSButton?
     private var batteryToggle: NSButton?
     private var batterySlider: NSSlider?
     private var batteryValue: NSTextField?
     private var lowPowerToggle: NSButton?
+    private var celebrationPicker: NSPopUpButton?
+    private var previewButton: NSButton?
 
     func show() {
         NSApp.activate(ignoringOtherApps: true) // bring it to front for a menu-bar app
@@ -93,7 +99,26 @@ final class SettingsWindowController {
         let lpm = NSButton(checkboxWithTitle: "Deactivate when Low Power Mode is enabled", target: self, action: #selector(toggleLowPower(_:)))
         lowPowerToggle = lpm
         stack.addArrangedSubview(lpm)
-        stack.addArrangedSubview(hint("Low Power Mode is set in System Settings ▸ Battery."))
+        let lpmHint = hint("Low Power Mode is set in System Settings ▸ Battery.")
+        stack.addArrangedSubview(lpmHint)
+        stack.setCustomSpacing(18, after: lpmHint)
+
+        // Timer-end celebration
+        stack.addArrangedSubview(sectionLabel("When a timer ends"))
+        let picker = NSPopUpButton(frame: .zero, pullsDown: false)
+        for style in CelebrationStyle.allCases { picker.addItem(withTitle: style.label) }
+        picker.target = self
+        picker.action = #selector(celebrationChanged(_:))
+        celebrationPicker = picker
+        let preview = NSButton(title: "Preview", target: self, action: #selector(previewTapped))
+        preview.bezelStyle = .rounded
+        preview.controlSize = .small
+        previewButton = preview
+        let row = NSStackView(views: [picker, preview])
+        row.orientation = .horizontal
+        row.spacing = 10
+        stack.addArrangedSubview(row)
+        stack.addArrangedSubview(hint("Plays a short animation on screen — only while the display is awake and unlocked."))
 
         return stack
     }
@@ -124,6 +149,10 @@ final class SettingsWindowController {
         batteryValue?.stringValue = "\(Settings.batteryThreshold)%"
         batteryValue?.textColor = Settings.batteryGuardEnabled ? .secondaryLabelColor : .tertiaryLabelColor
         lowPowerToggle?.state = Settings.lowPowerModeGuardEnabled ? .on : .off
+        if let idx = CelebrationStyle.allCases.firstIndex(of: Settings.celebrationStyle) {
+            celebrationPicker?.selectItem(at: idx)
+        }
+        previewButton?.isEnabled = Settings.celebrationStyle != .none
     }
 
     @objc private func toggleLaunch(_ sender: NSButton) {
@@ -175,5 +204,17 @@ final class SettingsWindowController {
 
     @objc private func toggleLowPower(_ sender: NSButton) {
         Settings.lowPowerModeGuardEnabled = (sender.state == .on)
+    }
+
+    @objc private func celebrationChanged(_ sender: NSPopUpButton) {
+        let styles = CelebrationStyle.allCases
+        if sender.indexOfSelectedItem >= 0, sender.indexOfSelectedItem < styles.count {
+            Settings.celebrationStyle = styles[sender.indexOfSelectedItem]
+        }
+        previewButton?.isEnabled = Settings.celebrationStyle != .none
+    }
+
+    @objc private func previewTapped() {
+        onCelebrationPreview?()
     }
 }

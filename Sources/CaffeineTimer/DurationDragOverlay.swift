@@ -11,6 +11,12 @@ final class DurationDragOverlay {
     private var window: NSWindow?
     private var completion: ((Int?) -> Void)?
 
+    /// The band's signature colors/gradient, re-exported for other overlays (CelebrationOverlay)
+    /// so every animated flourish shares one palette. The definitions live on the file-private
+    /// DragView below, next to the drawing code they style.
+    static func duotoneColors() -> (cool: NSColor, warm: NSColor) { DragView.duotoneColors() }
+    static func bandGradient(phase: CGFloat) -> NSGradient { DragView.bandGradient(phase: phase) }
+
     /// Show the overlay. `anchorScreen` is the menu-bar icon's position (screen coords) the
     /// band stretches from; nil falls back to top-center. `completion` is called once with the
     /// chosen duration in seconds, or nil if cancelled (Esc, right-click, or a ~zero-length click).
@@ -84,7 +90,7 @@ private final class DragView: NSView {
     /// Cool↔warm "teal and orange" combos to A/B test (hex values from Marc). Swap this one line.
     private enum Duotone { case tealOrange, tealDeepOrange, neonBlueOrange, deepBlueDeepOrange }
     private static let duotoneCombo: Duotone = .neonBlueOrange
-    private static func duotoneColors() -> (cool: NSColor, warm: NSColor) {
+    static func duotoneColors() -> (cool: NSColor, warm: NSColor) {
         switch duotoneCombo {
         case .tealOrange:         return (hex(0x05BADD), hex(0xFF9820)) // vibrant teal + vibrant orange
         case .tealDeepOrange:     return (hex(0x05BADD), hex(0xFB8500)) // vibrant teal + deep orange
@@ -325,7 +331,7 @@ private final class DragView: NSView {
     }
 
     /// Dispatches to the active band palette (see `palette`). Both scroll along the band via `phase`.
-    private static func bandGradient(phase: CGFloat) -> NSGradient {
+    static func bandGradient(phase: CGFloat) -> NSGradient {
         switch palette {
         case .rainbow: return rainbowGradient(phase: phase)
         case .duotone: return duotoneGradient(phase: phase)
