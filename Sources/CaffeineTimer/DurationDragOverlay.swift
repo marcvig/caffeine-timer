@@ -10,6 +10,7 @@ import AppKit
 final class DurationDragOverlay {
     private var window: NSWindow?
     private var completion: ((Int?) -> Void)?
+    private weak var view: DragView?
 
     /// The band's signature colors/gradient, re-exported for other overlays (CelebrationOverlay)
     /// so every animated flourish shares one palette. The definitions live on the file-private
@@ -43,6 +44,7 @@ final class DurationDragOverlay {
         view.current = NSPoint(x: mouse.x - screen.frame.minX, y: mouse.y - screen.frame.minY)
         view.onFinish = { [weak self] minutes in self?.dismiss(minutes) }
         win.contentView = view
+        self.view = view
 
         window = win
         NSApp.activate(ignoringOtherApps: true)
@@ -56,6 +58,25 @@ final class DurationDragOverlay {
         let done = completion
         completion = nil
         done?(minutes)
+    }
+
+    // MARK: Live drag (⌥-drag from the cup)
+
+    /// When the overlay is opened mid-press (⌥-drag on the status item), the drag session
+    /// belongs to the status-item button's window, so dragged/up events never reach this
+    /// window. MenuBarController forwards them here from a local event monitor.
+    func liveDragMoved(screenPoint: NSPoint, modifiers: NSEvent.ModifierFlags) {
+        view?.liveDragMoved(screenPoint: screenPoint, modifiers: modifiers)
+    }
+
+    /// See DragView.latchInitialOption — the ⌥ that started an ⌥-drag shouldn't also mean
+    /// seconds mode while it's still held from the initiating press.
+    func latchInitialOptionModifier() {
+        view?.latchInitialOption = true
+    }
+
+    func liveDragReleased(screenPoint: NSPoint, modifiers: NSEvent.ModifierFlags) {
+        view?.liveDragReleased(screenPoint: screenPoint, modifiers: modifiers)
     }
 }
 
@@ -153,14 +174,28 @@ private final class DragView: NSView {
         return "\(value) min"
     }
 
+    /// When the overlay was opened by an ⌥-drag on the cup, that initiating ⌥ is *the gesture*,
+    /// not the seconds-mode modifier — so it's ignored while continuously held. Releasing ⌥
+    /// unlatches; pressing it again then means seconds mode, as always.
+    var latchInitialOption = false
+
+    /// Single funnel for modifier updates, applying the initial-⌥ latch.
+    private func setModifiers(_ raw: NSEvent.ModifierFlags) {
+        var mods = raw.intersection(.deviceIndependentFlagsMask)
+        if latchInitialOption {
+            if mods.contains(.option) { mods.remove(.option) } else { latchInitialOption = false }
+        }
+        modifiers = mods
+    }
+
     private func track(with event: NSEvent) {
         guard !confirming else { return }
-        modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        setModifiers(event.modifierFlags)
         current = convert(event.locationInWindow, from: nil)
         needsDisplay = true
     }
     override func flagsChanged(with event: NSEvent) { // ⇧/⌥ pressed or released without moving
-        modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        setModifiers(event.modifierFlags)
         if !confirming { needsDisplay = true }
     }
     override func mouseMoved(with event: NSEvent) { track(with: event) }
@@ -169,7 +204,7 @@ private final class DragView: NSView {
 
     override func mouseUp(with event: NSEvent) {
         guard !confirming else { return }
-        modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        setModifiers(event.modifierFlags)
         current = convert(event.locationInWindow, from: nil)
         let seconds = totalSeconds(forDistance: dist())
         guard seconds >= 1 else { onFinish?(nil); return } // clicked at ~zero length = cancel
@@ -182,6 +217,30 @@ private final class DragView: NSView {
         if event.keyCode == 53 { onFinish?(nil) } else { super.keyDown(with: event) } // 53 = Esc
     }
     override func rightMouseDown(with event: NSEvent) { onFinish?(nil) }
+
+    // MARK: Live drag (forwarded — see DurationDragOverlay.liveDragMoved)
+
+    /// Track a drag whose events are routed to the status-item button's window.
+    /// `screenPoint` is in screen coordinates (NSEvent.mouseLocation).
+    func liveDragMoved(screenPoint: NSPoint, modifiers mods: NSEvent.ModifierFlags) {
+        guard !confirming, let win = window else { return }
+        setModifiers(mods)
+        current = convert(win.convertPoint(fromScreen: screenPoint), from: nil)
+        needsDisplay = true
+    }
+
+    /// Release of an initiating ⌥-drag: a real stretch confirms (same as a click), but a
+    /// release with ~no movement leaves the overlay open in the classic mode (move the
+    /// mouse, click to start) instead of cancelling — that's an ⌥-click, not a mis-drag.
+    func liveDragReleased(screenPoint: NSPoint, modifiers mods: NSEvent.ModifierFlags) {
+        guard !confirming else { return }
+        liveDragMoved(screenPoint: screenPoint, modifiers: mods)
+        let seconds = totalSeconds(forDistance: dist())
+        guard seconds >= 1 else { return } // barely moved → stay open, classic click-to-start
+        chosenSeconds = seconds
+        chosenLabel = label(forDistance: dist())
+        startConfirm()
+    }
 
     /// Confirm flourish: retract the band to the anchor (eased) while the readout blinks.
     /// The frame loop below advances the progress and fires onFinish at the end.

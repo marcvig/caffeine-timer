@@ -43,6 +43,8 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     private let enableNotifsItem = NSMenuItem(title: "Turn On Notifications…", action: nil, keyEquivalent: "")
     private let customItem = NSMenuItem(title: "Custom…", action: nil, keyEquivalent: "")
     private var dragOverlay: DurationDragOverlay?
+    private var liveDragMonitor: Any?  // forwards drag events during an ⌥-drag from the cup
+    private var optionDownMonitor: Any? // intercepts ⌥-press on the cup before the button does
 
     /// (menu label, minutes) for the timed options.
     private let timedOptions: [(label: String, minutes: Int)] = [
@@ -62,8 +64,24 @@ final class MenuBarController: NSObject, NSMenuDelegate {
                                                name: NSNotification.Name.NSProcessInfoPowerStateDidChange, object: nil)
         buildMenu()
         menu.delegate = self
-        statusItem.menu = menu
-        statusItem.button?.toolTip = "CaffeineTimer"
+        // No permanent statusItem.menu: the button's press is handled manually so that
+        // ⌥-press can start the duration band directly. A plain press re-attaches the
+        // menu and pops it (see showMenu) — both menu interaction styles keep working.
+        statusItem.button?.target = self
+        statusItem.button?.action = #selector(statusItemPressed)
+        statusItem.button?.sendAction(on: [.leftMouseDown, .rightMouseDown])
+        statusItem.button?.toolTip = "CaffeineTimer — ⌥-drag to set a custom timer"
+        // The ⌥-press is intercepted BEFORE the button sees it: once a button's mouse-down
+        // tracking loop starts, it pulls events via nextEventMatchingMask, which bypasses
+        // local monitors — the drag forwarder in beginLiveDrag would never fire. Consuming
+        // the ⌥-down here means no tracking loop, so dragged/up events flow normally.
+        optionDownMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown]) { [weak self] event in
+            guard let self, let button = self.statusItem.button,
+                  event.window === button.window,
+                  event.modifierFlags.contains(.option) else { return event }
+            self.beginLiveDrag()
+            return nil // consumed — the button never starts its press tracking
+        }
         updateButton()
     }
 
@@ -72,6 +90,11 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         caffeine.stop()
         stopTicking()
         stopGuardTimer()
+        endLiveDragMonitor()
+        if let monitor = optionDownMonitor {
+            NSEvent.removeMonitor(monitor)
+            optionDownMonitor = nil
+        }
     }
 
     deinit { NotificationCenter.default.removeObserver(self) }
@@ -122,6 +145,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
         customItem.action = #selector(selectCustom)
         customItem.target = self
+        customItem.toolTip = "Tip: skip this menu — hold ⌥ and drag the cup icon to stretch out a custom timer."
         menu.addItem(customItem)
 
         menu.addItem(.separator())
@@ -146,6 +170,58 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     }
 
     // MARK: Actions
+
+    /// Entry point for the status-item button: plain click, right-click, and non-mouse
+    /// activations (VoiceOver's AXPress, keyboard full-access) all open the menu. The
+    /// ⌥-press never reaches here — optionDownMonitor consumes it first (see init).
+    @objc private func statusItemPressed() {
+        showMenu()
+    }
+
+    /// Attach the menu just for this press so AppKit anchors, highlights, and tracks it
+    /// exactly like a normal status-item menu — including press-drag-release selection —
+    /// then detach so the next press reaches statusItemPressed again.
+    private func showMenu() {
+        statusItem.menu = menu
+        statusItem.button?.performClick(nil)
+        statusItem.menu = nil
+    }
+
+    /// ⌥-drag from the cup: present the band mid-press. The drag session's events belong to
+    /// the status-item button's window, so a local monitor forwards dragged/up to the overlay
+    /// (and swallows them) until the initiating press is released.
+    private func beginLiveDrag() {
+        guard dragOverlay == nil else { return } // one live-drag session at a time
+        endLiveDragMonitor()                     // never stack monitors
+        let anchor = statusItemAnchorScreenPoint()
+        let overlay = DurationDragOverlay()
+        dragOverlay = overlay
+        // Monitor goes in BEFORE present(): if present fails synchronously (no screen), its
+        // completion runs immediately and endLiveDragMonitor() must have something to remove.
+        liveDragMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDragged, .leftMouseUp]) { [weak self] event in
+            guard let self, let overlay = self.dragOverlay else { return event }
+            if event.type == .leftMouseDragged {
+                overlay.liveDragMoved(screenPoint: NSEvent.mouseLocation, modifiers: event.modifierFlags)
+            } else {
+                overlay.liveDragReleased(screenPoint: NSEvent.mouseLocation, modifiers: event.modifierFlags)
+                self.endLiveDragMonitor() // after release the overlay tracks its own events
+            }
+            return nil // consumed — don't let the button also react
+        }
+        overlay.present(anchorScreen: anchor) { [weak self] seconds in
+            self?.endLiveDragMonitor()
+            self?.dragOverlay = nil
+            if let seconds, seconds > 0 { self?.startTimed(seconds: seconds) }
+        }
+        overlay.latchInitialOptionModifier() // the initiating ⌥ is the gesture, not seconds mode
+    }
+
+    private func endLiveDragMonitor() {
+        if let monitor = liveDragMonitor {
+            NSEvent.removeMonitor(monitor)
+            liveDragMonitor = nil
+        }
+    }
 
     @objc private func selectTimed(_ sender: NSMenuItem) {
         guard let minutes = sender.representedObject as? Int else { return }
@@ -440,11 +516,14 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     }
 
     /// Colored countdown/∞ title beside the icon. An *attributed* title is required
-    /// because the menu bar won't apply our color to a plain `title`.
+    /// because the menu bar won't apply our color to a plain `title`. Monospaced
+    /// (tabular) digits keep the title width constant as seconds tick — the default
+    /// menu-bar font's proportional digits made everything left of it jiggle.
     private func setActiveTitle(_ text: String, on button: NSStatusBarButton) {
         button.attributedTitle = NSAttributedString(string: text, attributes: [
             .foregroundColor: activeTint,
-            .font: NSFont.menuBarFont(ofSize: 0),
+            .font: NSFont.monospacedDigitSystemFont(
+                ofSize: NSFont.menuBarFont(ofSize: 0).pointSize, weight: .regular),
         ])
         button.imagePosition = .imageLeading // icon, then countdown text
     }
