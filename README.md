@@ -33,9 +33,9 @@ dependencies — just one small native app.
 
 <div align="center">
 
-<img src="docs/menu.svg" width="440" alt="CaffeineTimer menu-bar dropdown showing a running timer, preset durations, and Stop">
+<img src="docs/menu.png" width="248" alt="CaffeineTimer menu-bar dropdown showing a running timer, preset durations, and Stop">
 &nbsp;&nbsp;
-<img src="docs/settings.svg" width="440" alt="CaffeineTimer Settings window: launch at login, allow display to sleep, battery and Low Power Mode guards, and a timer-end animation picker">
+<img src="docs/settings.jpg" width="466" alt="CaffeineTimer Settings window: launch at login, allow display to sleep, battery and Low Power Mode guards, and a timer-end animation picker">
 
 <sub>The menu-bar dropdown while a timer runs · the Settings window</sub>
 
