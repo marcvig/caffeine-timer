@@ -29,18 +29,38 @@ It uses the **same underlying mechanism as Apple's built-in `caffeinate` tool** 
 power assertion), so there's no background daemon, no helper process, and no third-party
 dependencies — just one small native app.
 
+## Screenshots
+
+<div align="center">
+
+<img src="docs/menu.svg" width="440" alt="CaffeineTimer menu-bar dropdown showing a running timer, preset durations, and Stop">
+&nbsp;&nbsp;
+<img src="docs/settings.svg" width="440" alt="CaffeineTimer Settings window: launch at login, allow display to sleep, battery and Low Power Mode guards, and a timer-end animation picker">
+
+<sub>The menu-bar dropdown while a timer runs · the Settings window</sub>
+
+</div>
+
 ## Features
 
 - ☕️ **Menu-bar only** — outline cup when idle; tinted red cup with a compact countdown
   when a timer is running.
 - ⏱ **Preset durations** — **15 / 30 / 60 / 120 minutes** and **Indefinite**.
+- 🎚 **Custom duration** — pick **Custom…**, or just **hold ⌥ Option and drag straight
+  from the cup icon** to stretch a duration across the screen (⌥ = seconds, ⇧ = hours).
 - 🔁 **Single active timer** — picking a new duration *replaces* the running one
   (releases the old keep-awake, starts the new, resets the countdown). No stacking.
 - 👀 **Live time remaining** — open the menu while a timer runs to see exactly how much
-  time is left.
+  time is left; a steady monospaced countdown in the menu bar.
 - ✋ **Stop early** — a **Stop** item ends the keep-awake before it expires.
+- 🔋 **Battery-smart** — optional guards in Settings auto-stop the keep-awake below a
+  battery threshold or when **Low Power Mode** turns on.
+- 🚀 **Launch at login** — one toggle (SMAppService); no login-item scripting.
+- 🎉 **Timer-end flourish** — an optional celebration when a timer ends (ripple, screen-edge
+  glow, confetti, or coffee steam — off by default, with a Preview).
 - 🔔 **Notifications** — a confirmation when you start a timer and another when it expires
   naturally (with a graceful fallback if notifications are denied).
+- ⬆️ **Check for Updates** — a lightweight built-in check against GitHub Releases (no Sparkle).
 - 🪶 **Featherweight & native** — AppKit + IOKit + UserNotifications only. No subprocess,
   no dependencies, no telemetry.
 
@@ -109,7 +129,7 @@ writable; override with `INSTALL_DIR=...`).
 | **Countdown** | A repeating `Timer` on the common run-loop mode updates the status-item title; `NSMenuDelegate.menuWillOpen` refreshes the menu text right before it's shown. |
 | **Notifications** | `UserNotifications` (`UNUserNotificationCenter`) with on-demand authorization and a system-beep fallback when denied. |
 
-State is modeled as a small state machine — `idle`, `timed(end, minutes)`, or
+State is modeled as a small state machine — `idle`, `timed(end, totalSeconds)`, or
 `indefinite` — which guarantees only one keep-awake is ever active at a time.
 
 ## Project layout

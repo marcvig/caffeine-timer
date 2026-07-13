@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="520" viewBox="0 0 660 520" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22314f"/>
+      <stop offset="0.55" stop-color="#5b6f8f"/>
+      <stop offset="1" stop-color="#ffb277"/>
+    </linearGradient>
+    <linearGradient id="prog" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#34c759"/>
+      <stop offset="1" stop-color="#8fd94f"/>
+    </linearGradient>
+    <filter id="menuShadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#000000" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+
+  <!-- wallpaper -->
+  <rect width="660" height="520" fill="url(#wall)"/>
+
+  <!-- menu bar -->
+  <rect x="0" y="0" width="660" height="26" fill="#12131a" opacity="0.55"/>
+  <!-- right-side system glyphs -->
+  <g fill="#ffffff" opacity="0.92">
+    <!-- battery -->
+    <rect x="548" y="9" width="20" height="9" rx="2" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.85"/>
+    <rect x="549.5" y="10.5" width="13" height="6" rx="1" fill="#ffffff"/>
+    <rect x="568.5" y="11" width="1.6" height="5" rx="0.8" fill="#ffffff" opacity="0.85"/>
+    <!-- wifi -->
+    <path d="M578 16 a7 7 0 0 1 12 0 M581 16 a4 4 0 0 1 6 0" fill="none" stroke="#ffffff" stroke-width="1.3" opacity="0.85"/>
+    <circle cx="584" cy="16.5" r="1.1"/>
+    <!-- clock -->
+    <text x="648" y="17.5" font-size="12.5" text-anchor="end" fill="#ffffff">9:41</text>
+  </g>
+
+  <!-- active coffee cup + countdown in the menu bar (sits above the open menu) -->
+  <g transform="translate(470,5)">
+    <!-- steam -->
+    <path d="M4 3 q-2 -3 0 -6 M8 3 q2 -3 0 -6 M12 3 q-2 -3 0 -6" fill="none" stroke="#ff453a" stroke-width="1.3" stroke-linecap="round" opacity="0.9"/>
+    <!-- cup body -->
+    <path d="M2 6 h13 v5 a6.5 6.5 0 0 1 -13 0 z" fill="#ff453a"/>
+    <!-- handle -->
+    <path d="M15 6.5 a4 4 0 0 1 0 7" fill="none" stroke="#ff453a" stroke-width="1.6"/>
+    <text x="24" y="17" font-size="12.5" font-weight="600" fill="#ff6a60" font-family="-apple-system, 'SF Mono', ui-monospace, monospace">47:32</text>
+  </g>
+
+  <!-- ===== open menu ===== -->
+  <g filter="url(#menuShadow)">
+    <rect x="352" y="40" width="292" height="372" rx="10" fill="#f7f7f7"/>
+    <rect x="352" y="40" width="292" height="372" rx="10" fill="none" stroke="#000000" stroke-width="1" opacity="0.08"/>
+  </g>
+
+  <g font-size="13" fill="#1d1d1f">
+    <!-- About -->
+    <text x="366" y="63">About CaffeineTimer</text>
+    <!-- Check for Updates -->
+    <text x="366" y="89">Check for Updates…</text>
+    <!-- Settings -->
+    <text x="366" y="115">Settings…</text>
+    <text x="630" y="115" text-anchor="end" fill="#a1a1a6">⌘,</text>
+
+    <!-- separator 1 -->
+    <line x1="362" y1="130" x2="634" y2="130" stroke="#e0e0e0" stroke-width="1"/>
+
+    <!-- header: countdown left -->
+    <text x="366" y="153" font-size="12" fill="#6e6e73">
+      <tspan font-weight="600" fill="#e8820c" font-size="13">47:32</tspan> left · 21%
+    </text>
+
+    <!-- progress bar row -->
+    <rect x="366" y="167" width="262" height="6" rx="3" fill="#e4e4e6"/>
+    <rect x="366" y="167" width="55" height="6" rx="3" fill="url(#prog)"/>
+
+    <!-- separator 2 -->
+    <line x1="362" y1="188" x2="634" y2="188" stroke="#e0e0e0" stroke-width="1"/>
+
+    <!-- durations -->
+    <text x="366" y="211">15 minutes</text>
+    <text x="366" y="237">30 minutes</text>
+
+    <!-- 1 hour: active (checkmark) + highlighted -->
+    <rect x="356" y="246" width="284" height="26" rx="5" fill="#2b7bfb"/>
+    <path d="M366 259 l3 3 l6 -7" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="384" y="263" fill="#ffffff">1 hour</text>
+
+    <text x="366" y="289">Indefinite</text>
+    <text x="366" y="315">Custom…</text>
+
+    <!-- separator 3 -->
+    <line x1="362" y1="330" x2="634" y2="330" stroke="#e0e0e0" stroke-width="1"/>
+
+    <!-- Stop (enabled while active) -->
+    <text x="366" y="353">Stop</text>
+
+    <!-- separator 4 -->
+    <line x1="362" y1="368" x2="634" y2="368" stroke="#e0e0e0" stroke-width="1"/>
+
+    <!-- Quit -->
+    <text x="366" y="391">Quit CaffeineTimer</text>
+    <text x="630" y="391" text-anchor="end" fill="#a1a1a6">⌘Q</text>
+  </g>
+
+  <!-- tiny caption tying the ⌥-drag tip to the Custom row -->
+  <g opacity="0.95">
+    <rect x="352" y="424" width="292" height="30" rx="7" fill="#12131a" opacity="0.62"/>
+    <text x="498" y="443" font-size="11.5" text-anchor="middle" fill="#ffffff">Tip: hold ⌥ and drag the cup for a custom timer</text>
+  </g>
+</svg>
