@@ -33,11 +33,11 @@ dependencies — just one small native app.
 
 <div align="center">
 
-<img src="docs/menu.jpg" width="410" alt="CaffeineTimer menu bar dropdown: coffee-cup icon, preset durations, Indefinite, Custom, and Stop">
+<img src="docs/menu.jpg" width="410" alt="CaffeineTimer menu bar dropdown with a timer running: red cup and countdown, live progress bar, preset durations, Custom, and Stop">
 &nbsp;
 <img src="docs/settings.jpg" width="410" alt="CaffeineTimer Settings window: launch at login, allow display to sleep, battery and Low Power Mode guards, and a timer-end animation picker">
 
-<sub>The menu-bar dropdown · the Settings window</sub>
+<sub>The menu-bar dropdown with a timer running · the Settings window</sub>
 
 </div>
 
