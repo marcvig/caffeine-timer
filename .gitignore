@@ -19,3 +19,6 @@ DMG_RECIPE.md
 publish.sh
 tools/
 AGENTS.md
+
+# Claude Code local settings (can hold approved commands with secrets)
+.claude/
